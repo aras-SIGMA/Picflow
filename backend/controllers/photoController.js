@@ -7,6 +7,7 @@ import cloudinary from "../config/cloudinary.js";
 import { extractExif } from "../lib/exif.js";
 import { photoModel, serializePhoto } from "../models/photoModel.js";
 import { broadcastEvent } from "../lib/realtime.js";
+import { normalizeFeedOptions } from "../lib/feedOptions.js";
 
 const photoSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -97,6 +98,7 @@ export const photoController = {
       const feed = req.query.feed || "explore";
       const categoryId = req.query.category_id || req.query.id_category;
       const targetUserId = req.query.user_id;
+      const searchOptions = normalizeFeedOptions(req.query);
 
       if ((feed === "my" || feed === "mine") && !req.user) {
         return res
@@ -114,6 +116,7 @@ export const photoController = {
         userId: req.user?.id,
         targetUserId,
         categoryId,
+        ...searchOptions,
       });
 
       if (error) return next(new Error(error.message));
