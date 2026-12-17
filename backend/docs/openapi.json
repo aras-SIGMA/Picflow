@@ -540,6 +540,67 @@
         }
       }
     },
+    "/photos/video": {
+      "post": {
+        "tags": ["Photos"],
+        "summary": "Upload a short video into the same portfolio feed",
+        "security": [{ "bearerAuth": [] }],
+        "description": "Accepts mp4/mov/webm up to 100MB, uploads with Cloudinary resource_type=video, and stores a poster frame in image_url. The item appears in GET /photos with media_type=video.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["video", "title", "id_category"],
+                "properties": {
+                  "video": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "Short video file (mp4, mov, webm; max 100MB)"
+                  },
+                  "title": { "type": "string", "example": "Golden Hour Street Walk" },
+                  "description": { "type": "string", "example": "Handheld walk through the old town." },
+                  "id_category": { "type": "integer", "example": 2 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Video uploaded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": { "type": "string", "example": "Video created" },
+                    "data": { "$ref": "#/components/schemas/Photo" }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing video file, unsupported format/content, oversized file, or validation error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          },
+          "404": {
+            "description": "Category not found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/photos/{id}": {
       "get": {
         "tags": ["Photos"],
@@ -1492,6 +1553,18 @@
           "id": { "type": "string", "format": "uuid" },
           "title": { "type": "string", "example": "Alpine Sunrise over Lake Braies" },
           "description": { "type": "string", "nullable": true },
+          "media_type": { "type": "string", "enum": ["image", "video"], "default": "image" },
+          "video_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Cloudinary video delivery URL; only present for media_type=video"
+          },
+          "duration": {
+            "type": "number",
+            "format": "double",
+            "nullable": true,
+            "description": "Video duration in seconds"
+          },
           "photo_url": { "type": "string", "example": "https://res.cloudinary.com/picflow/image/upload/v1/photos/sample.jpg" },
           "thumbnail_url": { "type": "string" },
           "medium_url": { "type": "string" },
