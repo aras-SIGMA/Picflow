@@ -398,6 +398,28 @@
             "in": "query",
             "description": "Filter by creator UUID",
             "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Case-insensitive search across title, description, camera make/model, and lens",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "gear",
+            "in": "query",
+            "description": "Filter by camera make, model, or lens. 'all' and 'Other' are ignored server-side and handled by clients.",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Sort order. 'newest' and 'most_commented' are accepted aliases.",
+            "schema": {
+              "type": "string",
+              "enum": ["latest", "popular", "discussed"],
+              "default": "latest"
+            }
           }
         ],
         "responses": {
