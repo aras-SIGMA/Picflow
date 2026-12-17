@@ -203,6 +203,36 @@
         }
       }
     },
+    "/auth/refresh": {
+      "post": {
+        "tags": ["Auth"],
+        "summary": "Refresh the session cookie",
+        "description": "Exchanges the httpOnly picflow_refresh cookie for a fresh session. Cookie-based flow for web clients; mobile Bearer tokens are not refreshed by this endpoint.",
+        "responses": {
+          "200": {
+            "description": "Session refreshed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": { "type": "string", "example": "Session refreshed" }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session or expired refresh cookie",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/me": {
       "get": {
         "tags": ["Auth"],
