@@ -8,13 +8,22 @@
 export default function errorHandler(err, req, res, next) {
   // Error dari Multer (file terlalu besar, dll) -> kirim 400 agar jelas di client
   if (err.name === "MulterError") {
-    return res.status(400).json({
-      message: err.code === "LIMIT_FILE_SIZE" ? "Image too large (max 5MB)" : err.message,
-    });
+    const sizeMessage =
+      err.code === "LIMIT_FILE_SIZE"
+        ? err.field === "video"
+          ? "Video too large (max 100MB)"
+          : "Image too large (max 25MB)"
+        : err.message;
+    return res.status(400).json({ message: sizeMessage });
   }
 
-  // Error dari fileFilter kita (bukan gambar) -> kirim 400 juga
-  if (err.message && err.message.startsWith("Only image files are allowed")) {
+  // Error dari fileFilter / signature kita -> kirim 400 juga
+  if (
+    err.message &&
+    (err.message.startsWith("Only image files are allowed") ||
+      err.message.startsWith("Only video files are allowed") ||
+      err.message.startsWith("File content is not a supported"))
+  ) {
     return res.status(400).json({ message: err.message });
   }
 

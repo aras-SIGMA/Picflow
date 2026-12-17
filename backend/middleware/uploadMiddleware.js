@@ -46,5 +46,30 @@ const upload = multer({
   limits: { fileSize: 25 * 1024 * 1024 },
 });
 
+// ====== VIDEO ======
+const VIDEO_EXTENSIONS = [".mp4", ".mov", ".webm"];
+const VIDEO_MAX_BYTES = 100 * 1024 * 1024;
+
+/// Predikat murni supaya bisa diuji tanpa memulai Multer.
+export function isVideoFile(file) {
+  const ext = path.extname(file?.originalname ?? "").toLowerCase();
+  const mime = (file?.mimetype ?? "").toLowerCase();
+  return (
+    VIDEO_EXTENSIONS.includes(ext) &&
+    (mime.startsWith("video/") || mime === "application/octet-stream")
+  );
+}
+
+function videoFileFilter(req, file, cb) {
+  if (isVideoFile(file)) return cb(null, true);
+  cb(new Error("Only video files are allowed (mp4, mov, webm)"));
+}
+
+export const uploadVideo = multer({
+  storage,
+  fileFilter: videoFileFilter,
+  limits: { fileSize: VIDEO_MAX_BYTES },
+});
+
 // Export agar bisa dipakai di api/photo.js sebagai upload.single("image")
 export default upload;
