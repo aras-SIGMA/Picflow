@@ -151,10 +151,13 @@ Menyimpan portofolio karya fotografi, metadata EXIF kamera/lensa, dimensi sensor
 | `category_id` | `int4` | NOT NULL | - | FK → `categories(id)` ON DELETE RESTRICT |
 | `title` | `text` | NOT NULL | - | Judul karya |
 | `description` | `text` | NULL | NULL | Deskripsi narasi karya |
-| `image_url` | `text` | NOT NULL | - | URL Cloudinary resolusi master |
+| `image_url` | `text` | NOT NULL | - | URL Cloudinary resolusi master; untuk video berisi poster frame |
 | `cloudinary_public_id` | `text` | NOT NULL | - | ID aset Cloudinary untuk lifecycle destroy |
-| `width` | `int4` | NULL | NULL | Lebar piksel asli gambar |
-| `height` | `int4` | NULL | NULL | Tinggi piksel asli gambar |
+| `media_type` | `text` | NOT NULL | `'image'` | `CHECK (media_type IN ('image','video'))` |
+| `video_url` | `text` | NULL | NULL | URL Cloudinary resource_type=video; hanya diisi saat `media_type='video'` |
+| `duration` | `numeric(8,2)` | NULL | NULL | Durasi video dalam detik; NULL untuk foto |
+| `width` | `int4` | NULL | NULL | Lebar piksel asli gambar/frame video |
+| `height` | `int4` | NULL | NULL | Tinggi piksel asli gambar/frame video |
 | `aspect_ratio` | `numeric(4,2)` | NULL | NULL | Rasio aspek sensor kamera (cth: `1.50` untuk 3:2) |
 | `camera_make` | `text` | NULL | NULL | Merk kamera (cth: "Sony", "Canon", "Fujifilm") |
 | `camera_model` | `text` | NULL | NULL | Model bodi kamera (cth: "ILCE-7RM4", "EOS R5") |
@@ -177,6 +180,9 @@ CREATE TABLE public.photos (
   description TEXT,
   image_url TEXT NOT NULL,
   cloudinary_public_id TEXT NOT NULL,
+  media_type TEXT NOT NULL DEFAULT 'image' CHECK (media_type IN ('image','video')),
+  video_url TEXT,
+  duration NUMERIC(8,2),
   width INT,
   height INT,
   aspect_ratio NUMERIC(4,2),

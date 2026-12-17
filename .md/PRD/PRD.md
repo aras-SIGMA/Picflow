@@ -107,12 +107,22 @@ PicFlow bertransformasi menjadi platform media sosial dan showcase fotografi kur
   - Penetapan admin awal dilakukan manual via SQL Supabase; tidak ada penugasan admin melalui UI.
   - Setiap aksi moderasi admin tercatat di log server (`admin_id`, `target_resource_id`, `resource_type`, `timestamp`).
 
+#### US-10: Unggah Video Pendek dalam Feed Portofolio
+- **Story**: As a creator, I want to publish short videos alongside photos so that motion work lives in the same curated portfolio.
+- **Keputusan produk (Disetujui 17 Des 2026)**: video pendek **didukung**; keputusan ini menggantikan non-goal lama "Tidak mendukung upload format video pendek".
+- **Acceptance Criteria**:
+  - Format diterima: `mp4`, `mov`, `webm` (divalidasi oleh ekstensi, MIME, dan magic bytes di server).
+  - Batas ukuran berkas video 100 MB; pemilih di mobile membatasi durasi hingga 60 detik.
+  - Video memakai tabel `photos` yang sama dengan `media_type = 'video'`, `video_url`, `duration`, dan `image_url` sebagai poster frame. Feed, detail, like, komentar, kritik, dan moderasi tetap berfungsi tanpa jalur terpisah.
+  - Klien lama yang tidak mengenal `media_type` tetap menampilkan poster frame sebagaimana foto biasa.
+- **Non-goal terkait**: audio murni (mp3/wav) tetap tidak didukung.
+
 ### Non-Goals
 - Tidak membuat dasbor analitik admin terpisah (`/admin`) di fase ini; moderasi bersifat kontekstual in-place.
 - Tidak menyediakan fitur *soft delete* / tempat sampah sementara; penghapusan bersifat permanen.
 - Tidak menyediakan editor gambar / filter manipulasi internal (crop, retouching manual, watermark generator) di fase ini.
 - Tidak menyediakan marketplace komersial lisensi foto atau payment gateway checkout di rilis MVP saat ini.
-- Tidak mendukung upload format video pendek atau audio.
+- Tidak mendukung upload audio murni; video pendek didukung melalui US-10.
 
 ---
 
