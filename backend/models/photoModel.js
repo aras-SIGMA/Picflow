@@ -2,6 +2,11 @@
 // Query database Supabase tabel photos & likes, delivery URL Cloudinary, dan serializer.
 
 import supabase from "../config/supabase.js";
+import {
+  buildGearFilter,
+  buildSearchFilter,
+  sortFeedRows,
+} from "../lib/feedOptions.js";
 
 export function getCloudinaryDeliveryUrl(imageUrl, width) {
   if (!imageUrl || typeof imageUrl !== "string") return null;
@@ -100,7 +105,7 @@ export const photoModel = {
     return (data || []).map((r) => r.following_id);
   },
 
-  async queryFeed({ feed, userId, targetUserId, categoryId }) {
+  async queryFeed({ feed, userId, targetUserId, categoryId, q, gear, sort }) {
     let query = supabase
       .from("photos")
       .select(
@@ -125,7 +130,13 @@ export const photoModel = {
       }
     }
 
-    return query;
+    // Supabase .or() menimpa filter sebelumnya, jadi gabungkan dalam satu call.
+    const filters = [buildSearchFilter(q), buildGearFilter(gear)].filter(Boolean);
+    if (filters.length > 0) query = query.or(filters.join(","));
+
+    const result = await query;
+    if (result.error) return result;
+    return { data: sortFeedRows(result.data, sort), error: null };
   },
 
   async findUserLikesForPhotos(userId, photoIds) {
