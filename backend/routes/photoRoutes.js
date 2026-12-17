@@ -3,7 +3,8 @@
 
 import express from "express";
 import verifyToken, { optionalToken } from "../middleware/authMiddleware.js";
-import upload from "../middleware/uploadMiddleware.js";
+import upload, { uploadVideo } from "../middleware/uploadMiddleware.js";
+import verifyVideoSignature from "../middleware/videoSignature.js";
 import { photoController } from "../controllers/photoController.js";
 import { commentController } from "../controllers/commentController.js";
 import { critiqueController } from "../controllers/critiqueController.js";
@@ -16,6 +17,13 @@ router.post(
   verifyToken,
   upload.single("image"),
   photoController.createPhoto
+);
+router.post(
+  "/video",
+  verifyToken,
+  uploadVideo.single("video"),
+  verifyVideoSignature,
+  photoController.createVideo
 );
 router.get("/", optionalToken, photoController.getFeed);
 router.get("/:id", optionalToken, photoController.getDetail);

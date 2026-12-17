@@ -197,7 +197,7 @@ export const photoModel = {
   async findPhotoForDelete(photoId) {
     return supabase
       .from("photos")
-      .select("id, user_id, cloudinary_public_id")
+      .select("id, user_id, cloudinary_public_id, media_type")
       .eq("id", photoId)
       .maybeSingle();
   },

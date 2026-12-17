@@ -8,6 +8,7 @@ import { extractExif } from "../lib/exif.js";
 import { photoModel, serializePhoto } from "../models/photoModel.js";
 import { broadcastEvent } from "../lib/realtime.js";
 import { normalizeFeedOptions } from "../lib/feedOptions.js";
+import { buildPosterUrl, buildVideoInsertPayload } from "../models/videoModel.js";
 
 const photoSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -19,17 +20,18 @@ async function cleanupTemp(file) {
   if (file?.path) await fs.unlink(file.path).catch(() => {});
 }
 
-async function uploadToCloudinary(file, folder) {
-  const result = await cloudinary.uploader.upload(file.path, {
-    folder,
-    resource_type: "image",
-    eager: [
+async function uploadToCloudinary(file, folder, resourceType = "image") {
+  const options = { folder, resource_type: resourceType };
+  if (resourceType === "image") {
+    options.eager = [
       { width: 400, crop: "limit", fetch_format: "auto", quality: "auto" },
       { width: 1080, crop: "limit", fetch_format: "auto", quality: "auto" },
       { width: 2048, crop: "limit", fetch_format: "auto", quality: "auto" },
-    ],
-    eager_async: false,
-  });
+    ];
+    options.eager_async = false;
+  }
+
+  const result = await cloudinary.uploader.upload(file.path, options);
   await cleanupTemp(file);
   return result;
 }
@@ -85,6 +87,62 @@ export const photoController = {
 
       res.status(201).json({
         message: "Photo created",
+        data: serializePhoto(data, data.categories?.name, false),
+      });
+    } catch (error) {
+      await cleanupTemp(req.file);
+      next(error);
+    }
+  },
+
+  async createVideo(req, res, next) {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "Video file is required" });
+      }
+
+      const validation = photoSchema.safeParse(req.body);
+      if (!validation.success) {
+        await cleanupTemp(req.file);
+        return res.status(400).json({
+          message: "Validation failed",
+          errors: validation.error.issues.map((issue) => issue.message),
+        });
+      }
+
+      const { title, description, id_category } = validation.data;
+
+      const { data: category } = await photoModel.findCategoryById(id_category);
+      if (!category) {
+        await cleanupTemp(req.file);
+        return res.status(404).json({ message: "Category not found" });
+      }
+
+      const uploadedVideo = await uploadToCloudinary(
+        req.file,
+        "picflow/videos",
+        "video"
+      );
+      const { data, error } = await photoModel.insertPhoto({
+        user_id: req.user.id,
+        category_id: id_category,
+        title,
+        description: description || null,
+        ...buildVideoInsertPayload(
+          uploadedVideo,
+          buildPosterUrl(uploadedVideo.public_id)
+        ),
+      });
+
+      if (error) {
+        await cloudinary.uploader
+          .destroy(uploadedVideo.public_id, { resource_type: "video" })
+          .catch(() => {});
+        return next(new Error(error.message));
+      }
+
+      res.status(201).json({
+        message: "Video created",
         data: serializePhoto(data, data.categories?.name, false),
       });
     } catch (error) {
@@ -187,6 +245,13 @@ export const photoController = {
         return res.status(404).json({ message: "Photo not found" });
       }
 
+      if (existing.media_type === "video" && req.file) {
+        await cleanupTemp(req.file);
+        return res.status(400).json({
+          message: "Video media cannot be replaced with an image",
+        });
+      }
+
       const { data: category } = await photoModel.findCategoryById(id_category);
       if (!category) {
         await cleanupTemp(req.file);
@@ -277,7 +342,10 @@ export const photoController = {
 
       if (existing.cloudinary_public_id) {
         await cloudinary.uploader
-          .destroy(existing.cloudinary_public_id, { resource_type: "image" })
+          .destroy(existing.cloudinary_public_id, {
+            resource_type:
+              existing.media_type === "video" ? "video" : "image",
+          })
           .catch(() => {});
       }
 
