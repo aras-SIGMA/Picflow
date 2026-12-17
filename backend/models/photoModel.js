@@ -7,6 +7,7 @@ import {
   buildSearchFilter,
   sortFeedRows,
 } from "../lib/feedOptions.js";
+import { normalizeMediaFields } from "./videoModel.js";
 
 export function getCloudinaryDeliveryUrl(imageUrl, width) {
   if (!imageUrl || typeof imageUrl !== "string") return null;
@@ -49,6 +50,7 @@ export function serializePhoto(row, categoryName, isLiked = false) {
     category_name: categoryName ?? row.category_name ?? row.categories?.name ?? null,
     title: row.title,
     description: row.description,
+    ...normalizeMediaFields(row),
     image_url: row.image_url,
     thumbnail_url: isCloudinary
       ? getCloudinaryDeliveryUrl(row.image_url, 400)
